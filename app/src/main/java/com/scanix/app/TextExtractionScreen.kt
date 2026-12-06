@@ -45,8 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +60,8 @@ fun TextExtractionScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isArabic =
+        context.resources.configuration.locales[0].language == "ar"
 
     var selectedLanguage by remember { mutableStateOf("ara") }
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -69,6 +71,7 @@ fun TextExtractionScreen(
     var downloadPercent by remember { mutableIntStateOf(-1) }
     var downloadLanguage by remember { mutableStateOf("") }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var pendingExportText by remember { mutableStateOf("") }
 
     var cameraPermission by remember {
         mutableStateOf(
@@ -78,6 +81,66 @@ fun TextExtractionScreen(
             ) == PackageManager.PERMISSION_GRANTED
         )
     }
+
+    fun saveExport(uri: Uri?, isPdf: Boolean) {
+        if (uri == null) return
+
+        val textToSave = pendingExportText
+
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (isPdf) {
+                        OcrExportUtils.savePdfFile(
+                            context = context,
+                            uri = uri,
+                            text = textToSave
+                        )
+                    } else {
+                        OcrExportUtils.saveTextFile(
+                            context = context,
+                            uri = uri,
+                            text = textToSave
+                        )
+                    }
+                }
+
+                statusMessage = if (isArabic) {
+                    if (isPdf) {
+                        "تم حفظ ملف PDF بنجاح"
+                    } else {
+                        "تم حفظ ملف TXT بنجاح"
+                    }
+                } else {
+                    if (isPdf) {
+                        "PDF file saved successfully"
+                    } else {
+                        "TXT file saved successfully"
+                    }
+                }
+            } catch (_: Exception) {
+                statusMessage = if (isArabic) {
+                    "تعذر حفظ الملف. حاول مرة أخرى."
+                } else {
+                    "Could not save the file. Please try again."
+                }
+            }
+        }
+    }
+
+    val txtLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("text/plain")
+        ) { uri ->
+            saveExport(uri, false)
+        }
+
+    val pdfLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/pdf")
+        ) { uri ->
+            saveExport(uri, true)
+        }
 
     val permissionLauncher =
         rememberLauncherForActivityResult(
@@ -353,69 +416,64 @@ fun TextExtractionScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedButton(
                 onClick = {
-                    val clipboard =
-                        context.getSystemService(
-                            Context.CLIPBOARD_SERVICE
-                        ) as android.content.ClipboardManager
-
-                    clipboard.setPrimaryClip(
-                        android.content.ClipData.newPlainText(
-                            "Extracted text",
-                            extractedText
-                        )
-                    )
-
+                    OcrExportUtils.copyText(context, extractedText)
                     statusMessage =
                         context.getString(R.string.ocr_text_copied)
                 },
                 enabled = extractedText.isNotBlank() && !isProcessing,
                 modifier = Modifier.weight(1f)
             ) {
-                Text(stringResource(R.string.ocr_copy))
+                Text(
+                    text = if (isArabic) "نسخ" else "Copy",
+                    maxLines = 1
+                )
             }
 
             OutlinedButton(
                 onClick = {
                     if (extractedText.isNotBlank()) {
-                        val sendIntent =
-                            android.content.Intent(
-                                android.content.Intent.ACTION_SEND
-                            ).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    android.content.Intent.EXTRA_TEXT,
-                                    extractedText
-                                )
-                            }
-
-                        context.startActivity(
-                            android.content.Intent.createChooser(
-                                sendIntent,
-                                context.getString(R.string.ocr_share_title)
-                            )
-                        )
+                        OcrExportUtils.shareText(context, extractedText)
                     }
                 },
                 enabled = extractedText.isNotBlank() && !isProcessing,
                 modifier = Modifier.weight(1f)
             ) {
-                Text(stringResource(R.string.ocr_share))
+                Text(
+                    text = if (isArabic) "مشاركة" else "Share",
+                    maxLines = 1
+                )
             }
-        }
 
-        OutlinedButton(
-            onClick = {
-                extractedText = ""
-                statusMessage = ""
-            },
-            enabled = extractedText.isNotBlank() && !isProcessing,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.ocr_clear_text))
+            OutlinedButton(
+                onClick = {
+                    if (extractedText.isNotBlank()) {
+                        pendingExportText = extractedText
+                        pdfLauncher.launch("Scanix-Extracted-Text.pdf")
+                    }
+                },
+                enabled = extractedText.isNotBlank() && !isProcessing,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("PDF", maxLines = 1)
+            }
+
+            OutlinedButton(
+                onClick = {
+                    if (extractedText.isNotBlank()) {
+                        pendingExportText = extractedText
+                        txtLauncher.launch("Scanix-Extracted-Text.txt")
+                    }
+                },
+                enabled = extractedText.isNotBlank() && !isProcessing,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("TXT", maxLines = 1)
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -520,62 +578,4 @@ private fun AndroidViewContainer(
 ) {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { factory() },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(300.dp)
-    )
-}
-
-private fun takeDocumentPhoto(
-    context: Context,
-    capture: ImageCapture,
-    onSuccess: (Bitmap) -> Unit,
-    onError: (String) -> Unit
-) {
-    val photoFile = File(
-        context.cacheDir,
-        "ocr_document_${System.currentTimeMillis()}.jpg"
-    )
-
-    val outputOptions =
-        ImageCapture.OutputFileOptions.Builder(photoFile).build()
-
-    capture.takePicture(
-        outputOptions,
-        ContextCompat.getMainExecutor(context),
-        object : ImageCapture.OnImageSavedCallback {
-            override fun onImageSaved(
-                output: ImageCapture.OutputFileResults
-            ) {
-                try {
-                    val bitmap = BitmapFactory.decodeFile(
-                        photoFile.absolutePath
-                    )
-
-                    if (bitmap != null) {
-                        onSuccess(bitmap)
-                    } else {
-                        onError(
-                            context.getString(R.string.ocr_photo_decode_failed)
-                        )
-                    }
-                } catch (e: Exception) {
-                    onError(
-                        e.localizedMessage
-                            ?: context.getString(R.string.ocr_photo_read_failed)
-                    )
-                } finally {
-                    photoFile.delete()
-                }
-            }
-
-            override fun onError(exception: ImageCaptureException) {
-                photoFile.delete()
-                onError(
-                    exception.localizedMessage
-                        ?: context.getString(R.string.ocr_photo_capture_failed)
-                )
-            }
-        }
-    )
-}
+        modifi
