@@ -106,6 +106,8 @@
     <string name="history_cancel">Cancel</string>
 
     <!-- Results -->
+    <string name="result_structured_fields">Structured data</string>
+    <string name="result_copy_field">Copy value</string>
     <string name="result_title">Scan result</string>
     <string name="result_type">Code type</string>
     <string name="result_content">Content</string>
