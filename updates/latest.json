@@ -1,10 +1,10 @@
 {
   "channels": {
     "github": {
-      "versionCode": 10403,
-      "versionName": "v1.0.4.3",
+      "versionCode": 10407,
+      "versionName": "v1.0.4.7",
       "updateUrl": "https://github.com/ymflap/Scanix-QR/releases/latest/download/app-release.apk",
-      "releaseNotes": "يتضمن هذا الإصدار تحسينات على نظام تحديث التطبيق، مع تنزيل التحديث من داخل التطبيق وتسهيل تثبيته."
+      "releaseNotes": "إصلاحات للأخطاء وتحسينات على استقرار التطبيق ونظام التحديث."
     },
     "uptodown": {
       "versionCode": 10306,
