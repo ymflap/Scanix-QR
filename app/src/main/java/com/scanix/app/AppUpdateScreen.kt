@@ -7,8 +7,6 @@ import android.content.pm.PackageInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
-import android.webkit.MimeTypeMap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -175,8 +173,7 @@ fun AppUpdateScreen(
             null
         }
     }
-
-    fun checkForUpdates() {
+        fun checkForUpdates() {
         if (isChecking) return
 
         isChecking = true
@@ -403,7 +400,8 @@ fun AppUpdateScreen(
             }
         }.start()
     }
-        fun startUpdateDownload(info: ScanixUpdateInfo) {
+
+    fun startUpdateDownload(info: ScanixUpdateInfo) {
         if (info.updateUrl.isBlank()) return
 
         val parsedUrl = Uri.parse(info.updateUrl)
@@ -423,26 +421,52 @@ fun AppUpdateScreen(
         val oldId = savedDownloadId()
 
         if (oldId > 0L) {
-            val oldStatus = readDownloadStatus(oldId)
+            val savedUrl = preferences.getString(
+                PREF_DOWNLOAD_URL,
+                null
+            )
+            val savedVersion = preferences.getString(
+                PREF_DOWNLOAD_VERSION,
+                null
+            )
+            val savedVersionCode = preferences.getLong(
+                PREF_DOWNLOAD_VERSION_CODE,
+                -1L
+            )
 
-            if (
-                oldStatus?.status == DownloadManager.STATUS_RUNNING ||
-                oldStatus?.status == DownloadManager.STATUS_PENDING ||
-                oldStatus?.status == DownloadManager.STATUS_PAUSED
-            ) {
-                activeDownloadId = oldId
-                isDownloading = true
-                errorMessage = null
-                return
+            val requestedVersionCode = info.versionCode ?: -1L
+
+            val isSameUpdate =
+                savedUrl == info.updateUrl &&
+                savedVersion == info.versionName &&
+                savedVersionCode == requestedVersionCode
+
+            if (isSameUpdate) {
+                when (readDownloadStatus(oldId)?.status) {
+                    DownloadManager.STATUS_RUNNING,
+                    DownloadManager.STATUS_PENDING,
+                    DownloadManager.STATUS_PAUSED -> {
+                        activeDownloadId = oldId
+                        isDownloading = true
+                        errorMessage = null
+                        return
+                    }
+
+                    DownloadManager.STATUS_SUCCESSFUL -> {
+                        activeDownloadId = oldId
+                        completedDownloadId = oldId
+                        isDownloading = false
+                        downloadProgress = 100
+                        errorMessage = null
+                        return
+                    }
+                }
             }
 
-            if (oldStatus?.status == DownloadManager.STATUS_SUCCESSFUL) {
-                activeDownloadId = oldId
-                completedDownloadId = oldId
-                isDownloading = false
-                downloadProgress = 100
-                errorMessage = null
-                return
+            try {
+                downloadManager.remove(oldId)
+            } catch (_: Exception) {
+                // Continue and create a new download request.
             }
 
             clearSavedDownload()
@@ -514,8 +538,7 @@ fun AppUpdateScreen(
             isDownloading = false
         }
     }
-
-    fun installDownloadedUpdate(id: Long) {
+        fun installDownloadedUpdate(id: Long) {
         try {
             val status = readDownloadStatus(id)
 
