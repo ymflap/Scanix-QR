@@ -68,6 +68,11 @@
     <string name="ocr_photo_read_failed">Could not read captured photo.</string>
     <string name="ocr_photo_capture_failed">Photo capture failed.</string>
     <string name="ocr_unknown_error">Unknown error</string>
+    <string name="ocr_export_pdf">PDF</string>
+    <string name="ocr_export_txt">TXT</string>
+    <string name="ocr_pdf_saved">PDF file saved successfully.</string>
+    <string name="ocr_txt_saved">TXT file saved successfully.</string>
+    <string name="ocr_export_failed">Could not save the file. Please try again.</string>
 
     <!-- Scan -->
     <string name="scan_title">Scan QR or Barcode</string>
@@ -197,4 +202,4 @@
     <string name="action_cancel">Cancel</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
 </resources>
-        
+                                                                 
