@@ -1,15 +1,11 @@
 package com.scanix.app
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,13 +40,11 @@ fun ResultScreen(
     val safeUri = validateWebUrl(content)
 
     val structuredFields = remember(content) {
-        parseStructuredFields(content)
+        ScanixResultUtils.parseStructuredFields(content)
     }
 
-    val textToCopy = if (structuredFields != null) {
-        structuredFields.joinToString("\n") { it.value }
-    } else {
-        content
+    val textToCopy = remember(content) {
+        ScanixResultUtils.valuesOnly(content)
     }
 
     Column(
@@ -123,12 +117,17 @@ fun ResultScreen(
 
                             OutlinedButton(
                                 onClick = {
-                                    copyResultText(context, field.value)
+                                    ScanixResultUtils.copyText(
+                                        context,
+                                        field.value
+                                    )
                                 },
                                 modifier = Modifier.padding(top = 2.dp),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text(stringResource(R.string.result_copy))
+                                Text(
+                                    stringResource(R.string.result_copy_field)
+                                )
                             }
                         }
                     }
@@ -215,7 +214,10 @@ fun ResultScreen(
         ) {
             OutlinedButton(
                 onClick = {
-                    copyResultText(context, textToCopy)
+                    ScanixResultUtils.copyText(
+                        context,
+                        textToCopy
+                    )
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -228,7 +230,7 @@ fun ResultScreen(
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Intent.ACTION_SEND).apply {
-                        setType("text/plain")
+                        type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, content)
                     }
 
@@ -272,92 +274,6 @@ fun ResultScreen(
             Text(stringResource(R.string.result_back))
         }
     }
-}
-
-private data class StructuredField(
-    val label: String,
-    val value: String
-)
-
-private fun parseStructuredFields(
-    content: String
-): List<StructuredField>? {
-    val lines = content
-        .lines()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-
-    if (lines.size < 2) return null
-
-    val fields = mutableListOf<StructuredField>()
-
-    for (line in lines) {
-        if (
-            line.startsWith("http://", ignoreCase = true) ||
-            line.startsWith("https://", ignoreCase = true)
-        ) {
-            return null
-        }
-
-        val separatorIndex = line.indexOfAny(
-            charArrayOf(':', '：')
-        )
-
-        if (separatorIndex <= 0 || separatorIndex == line.lastIndex) {
-            return null
-        }
-
-        val label = line.substring(0, separatorIndex).trim()
-        val value = line.substring(separatorIndex + 1).trim()
-
-        if (label.isEmpty() || value.isEmpty()) {
-            return null
-        }
-
-        if (
-            label.length > 50 ||
-            label.any { it == '/' || it == '\\' }
-        ) {
-            return null
-        }
-
-        fields.add(
-            StructuredField(
-                label = label,
-                value = value
-            )
-        )
-    }
-
-    return fields.takeIf { it.size >= 2 }
-}
-
-private fun copyResultText(
-    context: Context,
-    text: String
-) {
-    if (text.isBlank()) {
-        Toast.makeText(
-            context,
-            context.getString(R.string.error_generic),
-            Toast.LENGTH_SHORT
-        ).show()
-        return
-    }
-
-    val clipboard = context.getSystemService(
-        Context.CLIPBOARD_SERVICE
-    ) as ClipboardManager
-
-    clipboard.setPrimaryClip(
-        ClipData.newPlainText("Scanix result", text)
-    )
-
-    Toast.makeText(
-        context,
-        context.getString(R.string.result_copied),
-        Toast.LENGTH_SHORT
-    ).show()
 }
 
 private fun validateWebUrl(value: String): Uri? {
