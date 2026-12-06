@@ -8,9 +8,97 @@ import android.net.Uri
 import android.widget.Toast
 
 /**
- * Utilities for copying, sharing, and opening decoded scan results.
+ * Utilities for parsing, copying, sharing, and opening scan results.
  */
 object ScanixResultUtils {
+
+    data class StructuredField(
+        val label: String,
+        val value: String
+    )
+
+    /**
+     * Parses multiline text when every non-empty line follows:
+     * Label: Value
+     *
+     * Returns null if the text is not clearly structured.
+     */
+    fun parseStructuredFields(
+        content: String
+    ): List<StructuredField>? {
+        val lines = content
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        if (lines.size < 2) return null
+
+        val fields = mutableListOf<StructuredField>()
+
+        for (line in lines) {
+            if (
+                line.startsWith("http://", ignoreCase = true) ||
+                line.startsWith("https://", ignoreCase = true)
+            ) {
+                return null
+            }
+
+            val separatorIndex = findFieldSeparator(line)
+
+            if (separatorIndex <= 0 || separatorIndex >= line.lastIndex) {
+                return null
+            }
+
+            val label = line.substring(0, separatorIndex).trim()
+            val value = line.substring(separatorIndex + 1).trim()
+
+            if (label.isEmpty() || value.isEmpty()) {
+                return null
+            }
+
+            if (
+                label.length > 50 ||
+                label.any { it == '/' || it == '\\' }
+            ) {
+                return null
+            }
+
+            fields.add(
+                StructuredField(
+                    label = label,
+                    value = value
+                )
+            )
+        }
+
+        return fields.takeIf { it.size >= 2 }
+    }
+
+    /**
+     * Returns only field values, preserving their original order.
+     * If parsing fails, returns the original text unchanged.
+     */
+    fun valuesOnly(
+        content: String
+    ): String {
+        val fields = parseStructuredFields(content)
+            ?: return content
+
+        return fields.joinToString("\n") { it.value }
+    }
+
+    private fun findFieldSeparator(
+        line: String
+    ): Int {
+        val colonIndex = line.indexOf(':')
+        val arabicColonIndex = line.indexOf('：')
+
+        return when {
+            colonIndex < 0 -> arabicColonIndex
+            arabicColonIndex < 0 -> colonIndex
+            else -> minOf(colonIndex, arabicColonIndex)
+        }
+    }
 
     fun copyText(
         context: Context,
