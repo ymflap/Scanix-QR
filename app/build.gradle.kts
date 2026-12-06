@@ -28,8 +28,8 @@ android {
         minSdk = 23
         targetSdk = 36
 
-        versionCode = 10403
-        versionName = "1.0.4.3"
+        versionCode = 10407
+        versionName = "1.0.4.7"
 
         buildConfigField(
             "String",
