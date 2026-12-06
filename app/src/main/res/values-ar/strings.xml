@@ -189,6 +189,11 @@
     <string name="ocr_photo_read_failed">تعذرت قراءة الصورة الملتقطة</string>
     <string name="ocr_photo_capture_failed">فشل التقاط الصورة</string>
     <string name="ocr_unknown_error">حدث خطأ غير متوقع</string>
+    <string name="ocr_export_pdf">PDF</string>
+    <string name="ocr_export_txt">TXT</string>
+    <string name="ocr_pdf_saved">تم حفظ ملف PDF بنجاح.</string>
+    <string name="ocr_txt_saved">تم حفظ ملف TXT بنجاح.</string>
+    <string name="ocr_export_failed">تعذر حفظ الملف. يُرجى المحاولة مرة أخرى.</string>
 
     <!-- Common actions -->
     <string name="action_back">رجوع</string>
