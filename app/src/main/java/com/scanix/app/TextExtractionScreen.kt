@@ -1,3 +1,4 @@
+
 package com.scanix.app
 
 import android.Manifest
@@ -578,4 +579,68 @@ private fun AndroidViewContainer(
 ) {
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { factory() },
-        modifi
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(300.dp)
+    )
+}
+
+private fun takeDocumentPhoto(
+    context: Context,
+    capture: ImageCapture,
+    onSuccess: (Bitmap) -> Unit,
+    onError: (String) -> Unit
+) {
+    val photoFile = File(
+        context.cacheDir,
+        "ocr_document_${System.currentTimeMillis()}.jpg"
+    )
+
+    val outputOptions =
+        ImageCapture.OutputFileOptions.Builder(photoFile).build()
+
+    capture.takePicture(
+        outputOptions,
+        ContextCompat.getMainExecutor(context),
+        object : ImageCapture.OnImageSavedCallback {
+            override fun onImageSaved(
+                output: ImageCapture.OutputFileResults
+            ) {
+                try {
+                    val bitmap = BitmapFactory.decodeFile(
+                        photoFile.absolutePath
+                    )
+
+                    if (bitmap != null) {
+                        onSuccess(bitmap)
+                    } else {
+                        onError(
+                            context.getString(
+                                R.string.ocr_photo_decode_failed
+                            )
+                        )
+                    }
+                } catch (e: Exception) {
+                    onError(
+                        e.localizedMessage
+                            ?: context.getString(
+                                R.string.ocr_photo_read_failed
+                            )
+                    )
+                } finally {
+                    photoFile.delete()
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                photoFile.delete()
+                onError(
+                    exception.localizedMessage
+                        ?: context.getString(
+                            R.string.ocr_photo_capture_failed
+                        )
+                )
+            }
+        }
+    )
+}
