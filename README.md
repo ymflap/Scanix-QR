@@ -13,7 +13,7 @@ Scanix QR هو تطبيق أندرويد أصلي لقراءة رموز QR وا�
 
 تنزيل التطبيق
 
-الإصدار المنشور: 1.0.3.6
+الإصدار المنشور: 1.0.4.0
 
 - "تنزيل Scanix QR مباشرةً (APK)" (https://github.com/ymflap/Scanix-QR/releases/download/1.0.3.6/app-release.apk)
 - "صفحة الإصدار وملاحظاته وصوره" (https://github.com/ymflap/Scanix-QR/releases/tag/1.0.3.6)
