@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -229,7 +228,7 @@ fun ResultScreen(
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
+                        setType("text/plain")
                         putExtra(Intent.EXTRA_TEXT, content)
                     }
 
@@ -280,13 +279,6 @@ private data class StructuredField(
     val value: String
 )
 
-/**
- * Recognizes clearly structured multiline text in the form:
- * Label: Value
- *
- * Returns null when the entire content does not match this format,
- * preserving the existing display and copy behavior.
- */
 private fun parseStructuredFields(
     content: String
 ): List<StructuredField>? {
@@ -307,7 +299,9 @@ private fun parseStructuredFields(
             return null
         }
 
-        val separatorIndex = line.indexOf(':')
+        val separatorIndex = line.indexOfAny(
+            charArrayOf(':', '：')
+        )
 
         if (separatorIndex <= 0 || separatorIndex == line.lastIndex) {
             return null
