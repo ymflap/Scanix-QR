@@ -230,8 +230,8 @@ fun ResultScreen(
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, content)
+    setType("text/plain")
+    putExtra(Intent.EXTRA_TEXT, content)
                     }
 
                     context.startActivity(
