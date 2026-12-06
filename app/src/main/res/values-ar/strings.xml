@@ -69,6 +69,8 @@
     <string name="result_title">نتيجة المسح</string>
     <string name="result_type">نوع الرمز</string>
     <string name="result_content">المحتوى</string>
+    <string name="result_structured_fields">البيانات المنظمة</string>
+    <string name="result_copy_field">نسخ القيمة</string>
     <string name="result_web_link">رابط ويب</string>
     <string name="result_link_safety_note">تحقق من عنوان الموقع قبل فتحه. صحة الرابط لا تعني بالضرورة أن الموقع آمن.</string>
     <string name="result_domain">النطاق: %1$s</string>
